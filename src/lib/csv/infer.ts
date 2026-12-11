@@ -27,12 +27,13 @@ const HINTS: Partial<Record<ColumnType, RegExp>> = {
 const HINT_BONUS = 0.2;
 const MIN_SHARE = 0.6;
 // When two types score the same, the more specific one wins (1/0 is boolean before number).
-const PRIORITY: ColumnType[] = ["boolean", "id", "email", "date", "phone", "number"];
+const PRIORITY = ["boolean", "id", "email", "date", "phone", "number"] as const satisfies readonly ColumnType[];
+type Scored = (typeof PRIORITY)[number];
 
 const share = (values: string[], test: (v: string) => boolean) => values.filter(test).length / values.length;
 const round = (n: number) => Math.round(n * 100) / 100;
 
-function scores(header: string, values: string[]): Record<(typeof PRIORITY)[number], number> {
+function scores(header: string, values: string[]): Record<Scored, number> {
   const hinted = (t: ColumnType) => HINTS[t]?.test(header) ?? false;
   const onlyDigits01 = values.every((v) => v === "0" || v === "1");
   const leadingZeroIds =
