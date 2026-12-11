@@ -19,7 +19,7 @@ export const EMAIL_LIKE = /^(?:mailto:)?[^\s@]{1,64}@[^\s@]{1,255}$/i;
 export const PHONE_EXTENSION = /\s?(?:ext\.?|x|ramal|#)\s?(\d{1,6})$/i;
 export const PHONE_BODY = /^\+?[\d\s().-]{6,24}$/;
 
-export const BOOLEAN_TRUE = new Set(["yes", "y", "true", "t", "1", "sim", "s"]);
+export const BOOLEAN_TRUE = new Set(["yes", "y", "true", "t", "1", "sim"]);
 export const BOOLEAN_FALSE = new Set(["no", "n", "false", "f", "0", "não", "nao"]);
 
 export const ID_VALUE = /^[A-Za-z0-9][\w.+-]{0,39}$/;
