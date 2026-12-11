@@ -21,6 +21,13 @@ describe("decode: encoding and BOM", () => {
     expect(out.text).toContain("Brasília");
   });
 
+  it("C02 maps Windows-1252 smart quotes, dashes and euro, not C1 controls", () => {
+    // 1. Bytes 0x80–0x9F are “ ” – € in Windows-1252, but Latin-1 decoders turn them into invisible controls.
+    // 2. Node's built-in decoder does exactly that, so we decode with our own table and get the same text everywhere.
+    const out = decodeBytes(Uint8Array.from([0x93, 0x57, 0x94, 0x20, 0x96, 0x20, 0x80, 0x35, 0xe9]));
+    expect(out.text).toBe("“W” – €5é");
+  });
+
   it("C02 reads plain UTF-8 as UTF-8", () => {
     // 1. A clean UTF-8 file is the common case and is decoded as is.
     const out = decodeBytes(bytes.utf8("name\nJosé\n"));
