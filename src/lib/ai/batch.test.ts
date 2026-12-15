@@ -6,6 +6,8 @@ import { ingest, type Ingested } from "../csv/ingest";
 import { messyCrmCsv } from "@/samples/messy-crm";
 import { LIMITS } from "../limits";
 import { threats } from "@/test/fixtures";
+import { sanitizeValues } from "../values/sanitize-values";
+import { runRules } from "../rules/rules";
 
 const load = (b: Uint8Array): Ingested => {
   const r = ingest(b);
@@ -96,5 +98,22 @@ describe("running a batch with a mocked model", () => {
     const out = await runBatch(batch, { provider: "anthropic", model: "claude-opus-5-5" }, call);
     const [draft] = toDrafts(out.findings, batch, crm.table);
     expect(draft).toMatchObject({ row: 1, column: crm.table.headers.indexOf("city"), oldValue: "SP", newValue: "São Paulo", source: "ai" });
+  });
+});
+
+describe("synonyms are the AI's job (C18)", () => {
+  it("C18 leaves SP vs São Paulo to the AI: no rule touches it, and both reach the model", () => {
+    const city = crm.table.headers.indexOf("city");
+    const spRow = crm.table.rows.findIndex((r) => r[city] === "SP");
+    // 1. Rules only merge spellings that differ by case or accents; an abbreviation needs a dictionary or a model.
+    const sanitized = sanitizeValues(crm.table, crm.columns);
+    const ruled = runRules(crm.table, crm.columns, sanitized);
+    expect(ruled.some((d) => d.row === spRow && d.column === city)).toBe(false);
+    // 2. So the city column, with both forms in it, goes to the AI to be judged as "inconsistent".
+    const cities = makeBatches(crm.table, crm.columns).flatMap((b) => {
+      const i = b.columns.findIndex((c) => c.name === "city");
+      return b.rows.map((r) => r.values[i]);
+    });
+    expect(cities).toEqual(expect.arrayContaining(["SP", "São Paulo"]));
   });
 });
