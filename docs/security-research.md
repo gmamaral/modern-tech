@@ -61,7 +61,7 @@ most 25 rows, sends them to the model and returns validated suggestions. Nothing
   script, extra fields, rows that aren't in the batch, or a "new value" that is itself a formula.
   Measure: zod `strict()` schema; `row` must be in the batch and `column` must be a column of the
   batch; values are strings rendered as text; suggested values pass the same export neutraliser;
-  anything invalid is dropped and counted in a data-free log line. Test: `ai-validate.test.ts` T03.
+  anything invalid is dropped and counted in a data-free log line. Test: `src/lib/ai/validate.test.ts` T03.
 - **T04 XSS through cells, headers, file names** (A05:2025; OWASP XSS Prevention). Attack: a cell or
   header `<img src=x onerror=alert(1)>`, a file named `"><svg onload=...>.csv`. Measure: React text
   rendering only, no `dangerouslySetInnerHTML` (lint rule bans it), strict CSP as a second layer.
@@ -82,20 +82,22 @@ most 25 rows, sends them to the model and returns validated suggestions. Nothing
 - **T08 ReDoS** (OWASP ReDoS; CWE-1333). Attack: a long crafted string against a backtracking regex
   in our type detectors. Measure: no nested quantifiers; every regex anchored and bounded; inputs
   length-capped before matching; a test runs every exported detector against 50 KB adversarial
-  strings within a time budget. Test: `redos.test.ts` T08.
+  strings within a time budget. Test: `src/test/redos.test.ts` T08.
 - **T09 Denial of service on parse** (A06:2025). Measure: time limit (T07), batch caps (T10), work
   runs in the browser so a slow file hurts only the person who sent it. Test: `read.test.ts` T09.
 - **T10 Cost abuse / denial of wallet** (LLM06:2026 Unbounded Consumption). Attack: a script calls
   `/api/suggest` in a loop. Measures: per-IP token bucket (10 requests/min, 200/day), max 25 rows and
-  50 columns per batch, max 20 batches per file, `max_tokens` 2,048 on the reply, 30 s timeout, a
-  per-instance daily global cap. Known limit: the in-memory bucket is per serverless instance; in
+  50 columns per batch, max 20 batches per file, a model allow-list, a reply cap of 8,192 tokens
+  (it includes the model's reasoning tokens, so a lower cap could cut answers off), Anthropic calls at
+  `effort: "low"`, 30 s timeout and one retry, a per-instance daily global cap (2,000 calls). Known limit: the in-memory bucket is per serverless instance; in
   production use the host's WAF rate limiting or a shared store. Test: `rate-limit.test.ts` T10,
   `api-suggest.test.ts` T10.
 - **T11 Secret exposure** (LLM02:2026; A02:2025; Next.js env docs). Measures: keys only in server env
   vars without the `NEXT_PUBLIC_` prefix; provider SDKs imported only in `server-only` modules; keys
   never logged or in errors; `.env.example` with empty values; `.env*` gitignored. Test:
-  `secrets.test.ts` T11 builds the app and greps `.next/static` for key patterns and env names; error
-  responses checked for key text.
+  `src/test/secrets.test.ts` T11 checks the sources (no `NEXT_PUBLIC_`, keys and SDKs only in the
+  `server-only` module) and, after `npm run build`, greps `.next/static` for key names and key-shaped
+  strings; `api-suggest.test.ts` T17 checks error responses for key text.
 - **T12 Prototype pollution via headers** (MDN; CWE-1321). Attack: a header named `__proto__`,
   `constructor` or `prototype` turns `row[header] = value` into a write to `Object.prototype`.
   Measure: rows are arrays indexed by column number, never objects keyed by header; headers that are
@@ -114,8 +116,8 @@ most 25 rows, sends them to the model and returns validated suggestions. Nothing
   `headers.test.ts` T14 and the e2e test reads the real response headers.
 - **T15 Data privacy** (LLM02:2026). Measures: no database, nothing stored; the file stays in the
   browser; only the batch's rows and the columns needed go to the model; the UI names the provider
-  before the first AI call; logs carry counts and codes, never cell values. Test: `logger.test.ts`
-  T15 asserts log lines contain no cell text; `ai-batch.test.ts` T15 asserts the payload holds only
+  before the first AI call; logs carry counts and codes, never cell values. Test: `log.test.ts`
+  T15 asserts log lines contain no cell text; `batch.test.ts` T15 asserts the payload holds only
   batch rows.
 - **T16 Supply chain** (A03:2025; LLM04:2026). Measures: committed `package-lock.json`, exact
   versions, `npm ci` in CI, `npm audit` clean or each finding explained in SECURITY.md, few runtime
@@ -123,11 +125,13 @@ most 25 rows, sends them to the model and returns validated suggestions. Nothing
   recorded in SECURITY.md.
 - **T17 Error handling** (A10:2025; A09:2025). Measures: users see a generic message and a short
   error code; details (stack, provider status) go to server logs without data; provider errors never
-  echo the request. Test: `api-suggest.test.ts` T17 forces a provider throw and checks the body.
+  echo the request. A model refusal is a generic error too; on Claude Opus 5.5 and Sonnet 5.5 the
+  Anthropic server-side refusal fallback (`fallbacks: "default"`) first retries on another model in the
+  same call. Test: `api-suggest.test.ts` T17 forces a provider throw and checks the body.
 - **T18 Hidden context exposure** (LLM08:2026, was System Prompt Leakage). Attack: a cell asks the
   model to print its system prompt. Measure: the prompt holds no secrets; output schema has no free
-  text field long enough to carry it (reason ≤ 200 chars); covered by T03 validation. Test:
-  `ai-validate.test.ts` T18.
+  text field long enough to carry it (reason ≤ 280 characters; the prompt asks for under 200);
+  covered by T03 validation. Test: `validate.test.ts` T18.
 - **T19 Misinformation / wrong suggestions** (LLM07:2026). Measure: every AI change is a suggestion
   with reason and confidence; nothing applies without a person; sanitize and rule findings win over
   AI on the same cell. Test: `merge.test.ts` T19.
