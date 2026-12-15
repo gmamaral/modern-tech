@@ -67,7 +67,7 @@ function Row({ s, table, decision, dispatch }: { s: Suggestion; table: Table; de
   const column = s.column < 0 ? "whole row" : table.headers[s.column];
 
   return (
-    <li className="grid grid-cols-1 gap-2 border-b border-zinc-100 py-3 text-sm last:border-0 md:grid-cols-[4.5rem_9rem_minmax(0,1fr)_minmax(0,1.3fr)_auto] md:items-start dark:border-zinc-800" data-testid="suggestion">
+    <li className="grid grid-cols-1 gap-2 border-b border-zinc-100 py-3 text-sm last:border-0 md:grid-cols-[4.5rem_9rem_minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,15rem)] md:items-start dark:border-zinc-800" data-testid="suggestion">
       <span className="text-xs text-zinc-500">row {table.rowIds[s.row]}</span>
       <span className="truncate font-mono text-xs" title={column}>{column}</span>
       <Change s={s} table={table} />
