@@ -33,10 +33,8 @@ export function reviewReducer(state: ReviewState, action: ReviewAction): ReviewS
       return commit({ ...state.decisions, [action.id]: { status: "rejected" } });
     case "edit":
       return commit({ ...state.decisions, [action.id]: { status: "edited", value: action.value } });
-    case "clear": {
-      const { [action.id]: _removed, ...rest } = state.decisions;
-      return commit(rest);
-    }
+    case "clear":
+      return commit(Object.fromEntries(Object.entries(state.decisions).filter(([id]) => id !== action.id)));
     case "acceptMany": {
       const next = { ...state.decisions };
       for (const id of action.ids) if (!next[id]) next[id] = { status: "accepted" };
