@@ -24,9 +24,31 @@ const fail = (status: number, error: string, message: string, headers: HeadersIn
 const clientIp = (req: Request) =>
   req.headers.get("x-forwarded-for")?.split(",")[0].trim() || req.headers.get("x-real-ip") || "unknown";
 
+/** CSRF (T13): only our own page may call this. No Origin, the "null" origin or another host is refused. */
+function sameOrigin(req: Request): boolean {
+  const site = req.headers.get("sec-fetch-site");
+  if (site && site !== "same-origin") return false;
+  const origin = req.headers.get("origin");
+  if (!origin || origin === "null") return false;
+  let host: string;
+  try {
+    host = new URL(origin).host;
+  } catch {
+    return false;
+  }
+  const expected = req.headers.get("x-forwarded-host")?.split(",")[0].trim() || req.headers.get("host") || new URL(req.url).host;
+  return host === expected;
+}
+
+// Only POST is exported, so Next.js answers 405 to every other method (T13).
 export async function POST(req: Request) {
+  if (!req.headers.get("content-type")?.toLowerCase().startsWith("application/json"))
+    return fail(415, "bad_content_type", "The request must be JSON.");
+  if (!sameOrigin(req)) return fail(403, "forbidden", "This endpoint only accepts requests from the app itself.");
+  if (Number(req.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) return fail(413, "too_large", "The request is too large.");
+
   const text = await req.text();
-  if (text.length > MAX_BODY_BYTES) return fail(413, "too_large", "The request is too large.");
+  if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) return fail(413, "too_large", "The request is too large.");
 
   let json: unknown;
   try {
