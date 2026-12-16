@@ -48,7 +48,8 @@ npm run dev                  # http://localhost:3000
 Keys (all optional, server-side only): `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`.
 The page offers only the providers that have a key.
 
-Production build: `npm run build && npm start`.
+Production build: `npm run build && npm start`. Ctrl+C always quits: `next start` waits for open
+connections (a VS Code port forward can hold one forever), so `scripts/start.mjs` stops it after 3 s.
 
 Optional: deploy to Vercel. Import the repo, add the same keys as environment variables, and
 deploy; no other setup is needed. The rate limit is in memory, so on a serverless host it counts
@@ -57,7 +58,7 @@ per instance (see SECURITY.md).
 ## Tests
 
 ```bash
-npm test                 # 309 unit and integration tests (Vitest)
+npm test                 # 310 unit and integration tests (Vitest)
 npm run test:e2e         # the end-to-end happy path on the production build (Playwright)
 npm run lint
 npm run audit            # npm audit, high severity and up
@@ -176,6 +177,7 @@ src/
   samples/                  the two invented sample datasets
   test/                     fixtures, ReDoS, secrets and ID-coverage tests
 e2e/                        Playwright happy path
+scripts/                    npm start with a Ctrl+C that always quits
 docs/                       CSV issues and security research
 ```
 
