@@ -11,7 +11,7 @@ Rules for your answer:
 - Return only JSON that matches the schema. Return {"suggestions": []} when nothing qualifies.
 - Use only row numbers and exact column names that appear in this batch.
 - Don't report how numbers, dates, phones or emails are formatted, or missing values: other checks handle those.
-- Keep each reason under 200 characters and about the data. confidence is from 0 to 1.`;
+- Keep each reason under 200 characters and about the data. Never mention row numbers in a reason: duplicate_of_row carries that. confidence is from 0 to 1.`;
 
 /** One data block. < and > are escaped as JSON unicode escapes, so no cell can close the block (T02). */
 export function buildUserMessage(batch: Batch): string {
