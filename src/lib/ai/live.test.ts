@@ -1,7 +1,6 @@
 // Calls the real providers. Off by default: run with `LIVE_AI=1 npx vitest run src/lib/ai/live.test.ts`.
 import { describe, expect, it } from "vitest";
-import { writeFileSync } from "node:fs";
-import { loadEnvConfig } from "@next/env";
+import { existsSync, writeFileSync } from "node:fs";
 import { ingest } from "../csv/ingest";
 import { sanitizeValues } from "../values/sanitize-values";
 import { runRules } from "../rules/rules";
@@ -13,7 +12,8 @@ import { messyCrmCsv } from "@/samples/messy-crm";
 import { productCatalogBytes } from "@/samples/product-catalog";
 
 const live = process.env.LIVE_AI === "1";
-if (live) loadEnvConfig(process.cwd());
+// Not @next/env: its loadEnvConfig skips .env.local when NODE_ENV is "test", which Vitest sets.
+if (live && existsSync(".env.local")) process.loadEnvFile(".env.local");
 
 const samples = [
   ["Messy CRM export", new TextEncoder().encode(messyCrmCsv)],
