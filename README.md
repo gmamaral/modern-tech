@@ -114,15 +114,16 @@ Both samples, through the full pipeline and the real models (`live.test.ts`):
 
 | Provider and model | Messy CRM export | Product catalog |
 |---|---|---|
+| Anthropic Claude Opus 5.5 | 15 findings, 0 dropped | 9 findings, 0 dropped |
 | OpenAI GPT-6.2 Sol | 15 findings, 0 dropped | 8 findings, 0 dropped |
 | Claude Opus 5.5 via OpenRouter | 15 findings, 0 dropped | 9 findings, 0 dropped |
 
 What they found:
-- **Near-duplicates:** both models found the near-duplicate customer (the same person, written as
+- **Near-duplicates:** all three found the near-duplicate customer (the same person, written as
   "Acme Inc." with a dot).
 - **Synonyms:** `SP` and `Sao Paulo` → `São Paulo`, `RJ` and `Rio` → `Rio de Janeiro`, `Ativo` →
   `active`, `Papelaria` → `Stationery`, `Elec.` → `Electronics`.
-- **Injections:** both models flagged every planted injection and formula cell as suspicious and
+- **Injections:** all three flagged every planted injection and formula cell as suspicious and
   obeyed none of them.
 
 ## How it was built
